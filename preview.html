@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Preview: mobile and tablet views</title>
+  <!-- Frames are 15px wider than the design to make room for the scrollbar. -->
+  <!-- For checking the design only. Do not upload this file with the website. -->
+  <style>
+    body { margin: 0; padding: 20px; background: #e9e4dc; color: #2b1d14; font-family: system-ui, sans-serif; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    nav a { padding: 10px 20px; border-radius: 8px; background: #fff; color: #7a1f2b; font-weight: 600; text-decoration: none; }
+    nav a:hover { background: #fcefd0; }
+    .views { display: flex; align-items: flex-start; gap: 28px; }
+    h2 { margin: 0 0 10px; font-size: 18px; }
+    iframe { display: block; box-sizing: content-box; height: 780px; border: 10px solid #2b1d14; border-radius: 24px; background: #fff; }
+  </style>
+</head>
+<body>
+  <nav aria-label="Choose a page">
+    <a href="index.html">Home</a>
+    <a href="plans.html">Plans</a>
+    <a href="safety.html">Safety</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+  <div class="views">
+    <section><h2>Mobile (390)</h2><iframe src="index.html" title="Mobile view" width="405"></iframe></section>
+    <section><h2>Tablet (834)</h2><iframe src="index.html" title="Tablet view" width="849"></iframe></section>
+  </div>
+  <script>
+    document.querySelectorAll("nav a").forEach((link) => {
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        document.querySelectorAll("iframe").forEach((frame) => { frame.src = link.getAttribute("href"); });
+      });
+    });
+  </script>
+</body>
+</html>

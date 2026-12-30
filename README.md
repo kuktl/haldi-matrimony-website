@@ -89,3 +89,4 @@ form and stores their choices in its hidden `match_preferences` field.
 `js/main.js` checks the name, a valid 10-digit Indian mobile number and the consent box,
 then shows a thank-you message. It does **not** send data anywhere yet. To receive
 requests, connect it to your backend or a form service at the `TODO` in `js/main.js`.
+.

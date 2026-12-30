@@ -1,72 +1,23 @@
-// Haldi Matrimony — small interactions (no libraries needed)
-
-document.addEventListener("DOMContentLoaded", () => {
-  // ---------- Mobile menu ----------
-  const toggle = document.querySelector(".menu-toggle");
-  const mobileNav = document.getElementById("mobile-nav");
-
-  if (toggle && mobileNav) {
-    toggle.addEventListener("click", () => {
-      const open = mobileNav.classList.toggle("is-open");
-      toggle.setAttribute("aria-expanded", String(open));
-      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-    });
-
-    mobileNav.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        mobileNav.classList.remove("is-open");
-        toggle.setAttribute("aria-expanded", "false");
-      });
-    });
-  }
-
-  // ---------- "See all six reasons" (mobile home) ----------
-  const seeAll = document.querySelector(".see-all");
-  const whyGrid = document.querySelector(".why-grid");
-
-  if (seeAll && whyGrid) {
-    seeAll.addEventListener("click", () => {
-      const expanded = whyGrid.classList.toggle("is-expanded");
-      seeAll.setAttribute("aria-expanded", String(expanded));
-      seeAll.textContent = expanded ? "Show fewer ↑" : "See all six reasons →";
-    });
-  }
-
-  // ---------- Match search (home hero) ----------
-  // There is no results page yet, so the choices go into the call-back form.
-  // When search exists, send the visitor to it here instead.
-  const search = document.querySelector(".match-search");
-  const callback = document.getElementById("register");
-
-  if (search && callback) {
-    search.addEventListener("submit", (event) => {
-      event.preventDefault();
-
-      const data = new FormData(search);
-      const summary = [
-        data.get("search_for"),
-        `age: ${data.get("age")}`,
-        `living in: ${data.get("living_in")}`,
-        `profession: ${data.get("profession")}`,
-      ].join(" · ");
-
-      callback.querySelector('input[name="match_preferences"]').value = summary;
-      const note = callback.querySelector(".callback-form__search");
-      note.hidden = false;
-      note.textContent = `Your search: ${summary}. Leave your number and a matchmaker will call you with matches.`;
-
-      callback.scrollIntoView();
-      callback.querySelector('input[name="name"]').focus({ preventScroll: true });
-    });
-  }
-
   // ---------- Call-back forms ----------
+  // Sends the form to the Haldi backend; it appears in the admin dashboard under "Website leads".
+  const LEADS_URL = "https://haldi-api.onrender.com/api/v1/leads";
+
   document.querySelectorAll(".callback-form").forEach((form) => {
     const setInvalid = (el, invalid) => {
       if (el) el.classList.toggle("is-invalid", invalid);
     };
+    const button = form.querySelector('button[type="submit"]');
+    const failure = document.createElement("p");
+    failure.className = "field__error form-failure";
+    failure.setAttribute("role", "alert");
+    failure.style.display = "none";
+    button.insertAdjacentElement("afterend", failure);
+    const showFailure = (text) => {
+      failure.textContent = text;
+      failure.style.display = text ? "block" : "none";
+    };
 
-    form.addEventListener("submit", (event) => {
+    form.addEventListener("submit", async (event) => {
       event.preventDefault();
 
       const name = form.querySelector('input[name="name"]');
@@ -86,8 +37,35 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!mobileOk) return mobile.focus();
       if (!consentOk) return consent.focus();
 
-      // TODO: send the data to your backend / CRM here, e.g.
-      // fetch("/api/callback", { method: "POST", body: new FormData(form) });
+      const value = (field) => form.querySelector(`[name="${field}"]`)?.value || undefined;
+      const search = value("match_preferences");
+      const lead = {
+        type: "callback",
+        name: name.value.trim(),
+        phone: digits,
+        for: value("looking_for"),
+        time: value("best_time"),
+        intent: search ? search.slice(0, 50) : undefined,
+        page: location.href,
+      };
+
+      showFailure("");
+      form.classList.remove("is-sent");
+      button.disabled = true;
+      try {
+        const res = await fetch(LEADS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(lead),
+        });
+        if (res.status === 429) return showFailure("Too many tries. Please wait a few minutes and try again.");
+        if (!res.ok) return showFailure("Please check your name and mobile number and try again.");
+      } catch {
+        return showFailure("Couldn't send right now. Please call or WhatsApp us instead.");
+      } finally {
+        button.disabled = false;
+      }
+
       form.classList.add("is-sent");
       form.reset();
       const note = form.querySelector(".callback-form__search");
@@ -104,11 +82,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const field = event.target.closest(".field, .consent");
       if (field) field.classList.remove("is-invalid");
       form.classList.remove("is-sent");
+      showFailure("");
     });
   });
-
-  // ---------- Footer year ----------
-  document.querySelectorAll("[data-year]").forEach((el) => {
-    el.textContent = new Date().getFullYear();
-  });
-});
